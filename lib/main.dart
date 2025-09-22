@@ -12,8 +12,10 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'ChatBot IA',
-      routerConfig: router,
+      debugShowCheckedModeBanner: false,
+      title: 'Chat IA',
+      theme: ThemeData.light(),
+      routerConfig: appRouter,
     );
   }
 }
