@@ -1,12 +1,22 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../business/services/chat/chat_service.dart';
-import 'chat_state.dart';
+import '../../framework/chat/chat_service_impl.dart';
+import '../business/models/chat/chat_message.dart';
+import 'chatState.dart';
 
-final chatControllerProvider = StateNotifierProvider<ChatController, ChatState>((ref) {
-  final chatService = ref.watch(chatServiceProvider); // à configurer avec getIt ou Provider
+/// ✅ 1. Fournisseur d'implémentation du service
+final chatServiceProvider = Provider<ChatService>((ref) {
+  return ChatServiceImpl(); // On injecte l'implémentation
+});
+
+/// ✅ 2. Fournisseur du contrôleur
+final chatControllerProvider =
+StateNotifierProvider<ChatController, ChatState>((ref) {
+  final chatService = ref.watch(chatServiceProvider);
   return ChatController(chatService);
 });
 
+/// ✅ 3. Contrôleur
 class ChatController extends StateNotifier<ChatState> {
   final ChatService _chatService;
 
@@ -29,12 +39,13 @@ class ChatController extends StateNotifier<ChatState> {
       content: content,
       timestamp: DateTime.now(),
     );
+
     state = state.copyWith(messages: [...state.messages, userMessage], isLoading: true);
 
     try {
       final botMessage = await _chatService.sendMessage(content);
       state = state.copyWith(
-        messages: [...state.messages, userMessage, botMessage],
+        messages: [...state.messages, botMessage],
         isLoading: false,
       );
     } catch (e) {
