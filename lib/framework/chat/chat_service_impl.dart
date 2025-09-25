@@ -16,6 +16,7 @@ class ChatServiceImpl implements ChatService {
     );
 
     if (response.statusCode == 200) {
+      print(response.body);
       final data = jsonDecode(response.body);
       print(data);
       return ChatMessage.fromJson(data['message']);
