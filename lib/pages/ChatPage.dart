@@ -2,14 +2,55 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'ChatController.dart';
 
-class ChatPage extends ConsumerWidget {
+class ChatPage extends ConsumerStatefulWidget {
   const ChatPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ChatPage> createState() => _ChatPageState();
+}
+
+class _ChatPageState extends ConsumerState<ChatPage> {
+  late final TextEditingController textController;
+  final ScrollController scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    textController = TextEditingController();
+
+    // Charger les suggestions dès l'ouverture
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(chatControllerProvider.notifier).loadSuggestedTopics();
+    });
+  }
+
+  @override
+  void dispose() {
+    textController.dispose();
+    scrollController.dispose();
+    super.dispose();
+  }
+
+  void _sendMessage(String value) {
+    if (value.isEmpty) return;
+    ref.read(chatControllerProvider.notifier).sendMessage(value);
+    textController.clear();
+
+    // Scroll vers le bas après envoi
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (scrollController.hasClients) {
+        scrollController.animateTo(
+          scrollController.position.minScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(chatControllerProvider);
-    final controller = ref.read(chatControllerProvider.notifier);
-    final textController = TextEditingController();
 
     return Scaffold(
       appBar: AppBar(
@@ -18,7 +59,7 @@ class ChatPage extends ConsumerWidget {
       ),
       body: Column(
         children: [
-          /// ✅ Suggestions au démarrage
+          /// Suggestions au démarrage
           if (state.suggestedTopics.isNotEmpty)
             SizedBox(
               height: 50,
@@ -31,15 +72,16 @@ class ChatPage extends ConsumerWidget {
                   final topic = state.suggestedTopics[index];
                   return ActionChip(
                     label: Text(topic),
-                    onPressed: () => controller.sendMessage(topic),
+                    onPressed: () => _sendMessage(topic),
                   );
                 },
               ),
             ),
 
-          /// ✅ Historique des messages
+          /// Historique des messages
           Expanded(
             child: ListView.builder(
+              controller: scrollController,
               reverse: true,
               padding: const EdgeInsets.all(12),
               itemCount: state.messages.length,
@@ -52,12 +94,11 @@ class ChatPage extends ConsumerWidget {
                       : Alignment.centerLeft,
                   child: Container(
                     margin: const EdgeInsets.symmetric(vertical: 4),
-                    padding:
-                    const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 10, horizontal: 14),
                     decoration: BoxDecoration(
-                      color: isUser
-                          ? Colors.blueAccent
-                          : Colors.grey.shade300,
+                      color:
+                      isUser ? Colors.blueAccent : Colors.grey.shade300,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
@@ -72,14 +113,14 @@ class ChatPage extends ConsumerWidget {
             ),
           ),
 
-          /// ✅ Loader quand IA répond
+          /// Loader quand IA répond
           if (state.isLoading)
             const Padding(
               padding: EdgeInsets.all(8),
               child: CircularProgressIndicator(),
             ),
 
-          /// ✅ Champ de saisie
+          /// Champ de saisie
           SafeArea(
             child: Row(
               children: [
@@ -92,24 +133,13 @@ class ChatPage extends ConsumerWidget {
                         hintText: "Tapez votre message...",
                         border: OutlineInputBorder(),
                       ),
-                      onSubmitted: (value) {
-                        if (value.isNotEmpty) {
-                          controller.sendMessage(value);
-                          textController.clear();
-                        }
-                      },
+                      onSubmitted: _sendMessage,
                     ),
                   ),
                 ),
                 IconButton(
                   icon: const Icon(Icons.send),
-                  onPressed: () {
-                    final value = textController.text;
-                    if (value.isNotEmpty) {
-                      controller.sendMessage(value);
-                      textController.clear();
-                    }
-                  },
+                  onPressed: () => _sendMessage(textController.text),
                 ),
               ],
             ),
