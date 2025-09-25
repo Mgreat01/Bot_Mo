@@ -44,6 +44,7 @@ class ChatController extends StateNotifier<ChatState> {
 
     try {
       final botMessage = await _chatService.sendMessage(content);
+      print(botMessage);
       state = state.copyWith(
         messages: [...state.messages, botMessage],
         isLoading: false,
